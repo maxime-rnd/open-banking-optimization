@@ -1,0 +1,13 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.env
+dist/
+reports/
+.deps/
+*.csv
+!data/dataset_1/train.csv
+!data/dataset_1/eval.csv
+!data/dataset_1/test.csv
+!data/dataset_2/test.csv
