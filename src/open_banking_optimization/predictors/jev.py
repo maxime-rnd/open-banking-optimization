@@ -1,0 +1,1 @@
+"""Jev typed decision adapter."""

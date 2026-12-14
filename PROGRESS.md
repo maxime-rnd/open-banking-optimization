@@ -59,6 +59,13 @@ TF-IDF logistic regression trained on 1,000 descriptions and scored 200 eval row
 Accuracy and macro-F1 were both 1.0 because the four merchants repeat with fixed
 labels. Neither test set was scored. Reports remain local under reports/.
 
+## 2026-12-14 · Research package layout
+
+Moved predictors and evaluation into packages with compatible imports. Added
+configuration directories, WP1-WP8 study folders, reading and report locations,
+and placeholder modules. No new experiments or API adapters were implemented.
+Verified all package imports from the built wheel, Ruff, ty and six unit tests.
+
 ## Next
 
 Confirm the business taxonomy and add run metadata before broader comparisons.

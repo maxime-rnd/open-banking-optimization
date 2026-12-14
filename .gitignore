@@ -4,7 +4,8 @@ __pycache__/
 .ruff_cache/
 .env
 dist/
-reports/
+reports/*
+!reports/README.md
 .deps/
 *.csv
 !data/dataset_1/train.csv

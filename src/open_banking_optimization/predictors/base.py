@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 
-from .schemas import PredictionResult, Transaction
+from ..schemas import PredictionResult, Transaction
 
 
 class Predictor(ABC):

@@ -22,8 +22,19 @@ print(row.description, dataset.labels[row.uuid])
 
 - `schemas.py` defines immutable transaction and prediction records.
 - `datasets.py` separates the CSV target from the five predictor fields and rejects duplicate IDs.
-- `predictors.py` defines the interface for future LLM and decision model clients.
-  Keep provider-specific payloads inside each adapter.
+- `predictors/base.py` defines the shared interface. The TF-IDF baseline lives in
+  `predictors/classical.py`. LLM, Jev and local adapters are placeholders.
+- `evaluation/metrics.py` computes accuracy and macro-F1.
+
+## Research layout
+
+Keep reusable methods in `src/open_banking_optimization/` and study-specific
+code in [experiments](experiments/). Each WP directory corresponds to a section
+of [TODO.md](TODO.md). The new research packages reserve import paths for future work.
+Keep dataset, model and experiment definitions in [configs](configs/).
+The current benchmark still runs directly from `scripts/benchmark.py`.
+Use [papers](papers/) for reading notes, [notebooks](notebooks/) for exploration
+and [reports](reports/) for local outputs.
 
 Run `uv run python scripts/generate_data.py` to overwrite the four synthetic CSVs.
 Debits are negative and credits positive. Dataset 1 contains chronological train,

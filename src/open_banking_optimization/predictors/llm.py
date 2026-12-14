@@ -1,0 +1,1 @@
+"""Generative LLM adapter."""

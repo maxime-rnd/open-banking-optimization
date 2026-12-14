@@ -4,8 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from .predictors import Predictor
-from .schemas import PredictionResult, Transaction
+from ..predictors import Predictor
+from ..schemas import PredictionResult, Transaction
 
 
 class Report(BaseModel):

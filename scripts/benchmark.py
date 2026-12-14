@@ -2,8 +2,8 @@ from pathlib import Path
 from uuid import uuid4
 
 from open_banking_optimization import Dataset
-from open_banking_optimization.classical import TfidfLogistic
 from open_banking_optimization.evaluation import evaluate
+from open_banking_optimization.predictors.classical import TfidfLogistic
 
 
 def main() -> None:
