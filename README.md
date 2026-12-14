@@ -26,7 +26,7 @@ print(row.description, dataset.labels[row.uuid])
   `predictors/classical.py`. All inference endpoints use the OpenAI Python SDK.
 - [Baseline register](configs/models/README.md) covers named models, Tev, versioned prompts,
   metric definitions, control reuse and offline comparisons. The default run is offline.
-- The lockfile predates the new dependencies. Run `uv sync` with registry access first.
+- Install the pinned environment with `uv sync --locked`.
 
 ## Compare prompt versions
 

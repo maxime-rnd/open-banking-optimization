@@ -118,3 +118,19 @@ Use `open_banking_optimization.tracking.register.replay(folder)` to rescore offl
   It checks ordered UUIDs and truth, holds other settings fixed within baseline,
   and averages repeats of each variant. Empty groups indicate insufficient comparisons.
 
+
+## Paired evaluation
+
+Run `uv run scripts/compare.py reference/report.json candidate/report.json --samples 2000 --seed 42 --output paired.json`.
+Each candidate is compared with the first report. The output path must be new.
+Use the same dataset, split, taxonomy, ordered UUIDs and ground truth for all runs.
+Macro-F1 is primary. Secondary metrics are weighted F1 and accuracy. Positive deltas
+favor the candidate. Missing predictions and errors count as misses. Both correct
+or both wrong is a tie for accuracy. The two-sided exact McNemar test concerns
+accuracy only and returns 1 without discordant pairs.
+
+Intervals are 95% paired row-bootstrap percentiles with fixed classes, including
+absent classes as zero F1. They describe row sampling variability, not variation
+between merchants, seeds or prompts. Repeated merchants can make intervals too
+narrow. Identical predictions yield zero-width intervals, not proof of equivalence.
+Treat multiple comparisons as exploratory. No multiplicity adjustment is applied.

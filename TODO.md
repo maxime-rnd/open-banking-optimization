@@ -78,7 +78,7 @@ For each review use the existing project notes or link a short note from the log
 - [x] F01 · Python package, uv metadata, immutable schemas and shared Predictor contract.
 - [x] F02 · Dataset loader and CSV validation. Synthetic dataset_1 has 1,000 train, 200 eval and 300 test rows. External dataset_2 has 300 test rows.
 - [x] F03 · Five tests passed and the direction smoke run completed. [Evidence and limitations](PROGRESS.md).
-- [ ] F04 · Verify clean uv sync, imports, tests and Git status. Record environment versions.
+- [x] F04 · Verify clean uv sync, imports, tests and Git status. Record environment versions.
 - [ ] D01 · Agree a versioned taxonomy. Confirm whether the proposed 36 business categories apply. Define IDs, names, inclusions, exclusions, ambiguous cases and annotation review.
 - [x] D02 · Load inline labels into a UUID mapping, validate coverage and keep labels out of model inputs. [Evidence](PROGRESS.md)
 - [ ] D03 · Obtain Banking77 first and AG News as a cross-domain control. Record licenses, versions and hashes. Add a task-neutral text adapter without fabricated banking fields. Use business data only within approved scope.
@@ -90,7 +90,7 @@ For each review use the existing project notes or link a short note from the log
 - [ ] I01 · Implement separate LLM and Jev clients behind Predictor. Verify model IDs, supported inputs, class limits, example support, probability semantics, quotas and pricing. Test invalid labels, timeouts, retries and missing scores with mocks.
 - [ ] I02 · Add immutable run directories and a deterministic request cache keyed by provider, model version, input hash, prompt, ordered labels, examples and parameters. Keep stochastic repetitions distinct. Test resume without duplicate calls. Replace the fixed output path in scripts/benchmark.py.
 - [x] I03 · Store metadata, UUID predictions, optional scores, latency, tokens, cost and failures. Replay offline. [Evidence](PROGRESS.md)
-- [ ] I04 · Extend accuracy and macro-F1 with per-class precision, recall and F1, confusion matrices, uncertainty intervals, paired comparisons, p50/p95 latency, cost and invalid response rate. Predeclare primary metric, seeds, ties and error handling.
+- [x] I04 · Extend accuracy and macro-F1 with per-class precision, recall and F1, confusion matrices, uncertainty intervals, paired comparisons, p50/p95 latency, cost and invalid response rate. Predeclare primary metric, seeds, ties and error handling.
 - [ ] I05 · Verify local M4 24 GB resources for embeddings, retrieval and classical training. Profile peak memory and throughput before any optional quantized model. Keep local inference optional.
 - [ ] I06 · Dry-run budget and cache checks. Record calls, optimizer cost, retry allowance, tokens and a spend ceiling before any live batch.
 

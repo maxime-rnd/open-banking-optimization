@@ -98,6 +98,16 @@ eval rows. Version changes produced separate mock calls and exact repeats reused
 the control. The local Ollama server accepted the route but returned model not
 found. DNS blocked the Tev pull. B10 has no live scores.
 
+## 2026-12-14 · F04 and I04
+
+Refreshed uv.lock and verified uv sync --locked on Linux with Python 3.12.16,
+uv 0.13.15, Ruff 0.17.7 and ty 1.4.0. All 20 tests passed. Checked remote
+main through GitHub because direct cloning failed TLS verification.
+The paired comparison now checks dataset identity, taxonomy, UUID order and truth.
+Run 8458406cddf34d8e91f1bbac70e8c049 used 200 eval rows. B02 vs B01 had
+200 ties, no discordant outcomes and zero macro-F1 difference across 2,000
+bootstrap replicates (seed 42). No test rows scored or API credits consumed.
+
 ## Next
 
-Verify live gateway capabilities, refresh the lock and confirm the business taxonomy.
+Validate live decision models and compare on a richer development set.
