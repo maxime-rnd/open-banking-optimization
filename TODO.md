@@ -10,7 +10,7 @@ Updated 2026-12-14 · [Run history](PROGRESS.md) · [Working conventions](AGENTS
 |---|---|---|
 | Reading | 0/22 core, 0/13 supplementary reviews recorded | First two reading notes |
 | Data | 1,800 labeled synthetic rows, four merchant sectors | D01 business taxonomy |
-| Baselines | 1/9 on synthetic data | Repeat B01 on a richer corpus |
+| Baselines | 2/9 measured, B03-B09 tested with mock SDK responses | Verify live embedding and chat endpoints |
 | WP1-WP7 | 0/79 numbered experiments | Paired controls E1.01 and E1.02 |
 | WP8 | Pending individual results | Shortlist and ablation report |
 
@@ -89,7 +89,7 @@ For each review use the existing project notes or link a short note from the log
 
 - [ ] I01 · Implement separate LLM and Jev clients behind Predictor. Verify model IDs, supported inputs, class limits, example support, probability semantics, quotas and pricing. Test invalid labels, timeouts, retries and missing scores with mocks.
 - [ ] I02 · Add immutable run directories and a deterministic request cache keyed by provider, model version, input hash, prompt, ordered labels, examples and parameters. Keep stochastic repetitions distinct. Test resume without duplicate calls. Replace the fixed output path in scripts/benchmark.py.
-- [ ] I03 · Store run metadata, per-row UUID, prediction, optional probabilities, latency, tokens, cost and failures. Keep credentials and sensitive payloads out of artifacts. Recompute metrics offline.
+- [x] I03 · Store metadata, UUID predictions, optional scores, latency, tokens, cost and failures. Replay offline. [Evidence](PROGRESS.md)
 - [ ] I04 · Extend accuracy and macro-F1 with per-class precision, recall and F1, confusion matrices, uncertainty intervals, paired comparisons, p50/p95 latency, cost and invalid response rate. Predeclare primary metric, seeds, ties and error handling.
 - [ ] I05 · Verify local M4 24 GB resources for embeddings, retrieval and classical training. Profile peak memory and throughput before any optional quantized model. Keep local inference optional.
 - [ ] I06 · Dry-run budget and cache checks. Record calls, optimizer cost, retry allowance, tokens and a spend ceiling before any live batch.
@@ -99,7 +99,7 @@ For each review use the existing project notes or link a short note from the log
 For each baseline save predictions and a comparable evaluation report on the same labeled rows. Reuse B04 and B07 for matching zero-shot controls.
 
 - [x] B01 · TF-IDF + logistic regression on synthetic merchant categories. [Results and limitations](PROGRESS.md)
-- [ ] B02 · TF-IDF + LightGBM.
+- [x] B02 · TF-IDF + LightGBM. [Results with seeds 42 and 43](PROGRESS.md)
 - [ ] B03 · Frozen embeddings + logistic regression.
 - [ ] B04 · LLM zero-shot.
 - [ ] B05 · LLM fixed few-shot.
@@ -107,6 +107,14 @@ For each baseline save predictions and a comparable evaluation report on the sam
 - [ ] B07 · Jev zero-shot.
 - [ ] B08 · Jev few-shot if supported.
 - [ ] B09 · Local zero-shot NLI or quantized LLM if resources permit.
+
+### Metric verification
+
+- [x] Classification, ranking, recall at four FPR caps, calibration, abstention, validity and latency on [B01 and B02](PROGRESS.md).
+- [x] Seed variance on B02 and offline metric replay. [Definitions](configs/models/README.md)
+- [ ] Measure prompt and model variance with matched live configurations.
+- [ ] Verify billing, token counts, class probabilities and logprobs on the target gateway. Mock coverage only.
+- [ ] Repeat low-FPR measurements with enough negatives to resolve 0.1% FPR.
 
 ## 4. Experiment register
 

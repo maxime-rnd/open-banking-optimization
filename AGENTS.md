@@ -21,6 +21,9 @@ for Python imports. Keep code, comments and project documentation in English.
 
 ## Experiments
 
+- Always use the OpenAI Python client for chat, embeddings and remote model calls,
+  including local Ollama and company gateways. Configure model IDs and endpoints externally.
+
 - Keep five transaction inputs and a sixth CSV target, `label`. Separate labels by UUID before prediction.
 - Fit on train, tune on eval and reserve both test splits for final evaluation.
 - Do not regenerate CSVs or repeat paid API calls as part of routine startup.

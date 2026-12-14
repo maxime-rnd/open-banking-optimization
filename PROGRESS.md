@@ -66,6 +66,28 @@ configuration directories, WP1-WP8 study folders, reading and report locations,
 and placeholder modules. No new experiments or API adapters were implemented.
 Verified all package imports from the built wheel, Ruff, ty and six unit tests.
 
+## 2026-12-14 · Baseline register and I03
+
+Run 03f4ae0d9df34743958ee1631d6301ff used 1,000 training and the same 200 eval
+rows for B01 and B02. Neither test set was scored. Reports and UUID-level predictions
+are local in reports/register/<run>/<baseline>/. Both scored 1.0 on accuracy,
+macro/weighted F1, ROC-AUC, PR-AUC and all four empirical recall caps. AURC was
+zero and coverage at 95% accuracy was 100%. All outputs were valid.
+
+| Model | ECE | Brier | NLL | p50 / p95 / p99 ms |
+|---|---:|---:|---:|---|
+| B01 | 0.02595 | 0.001464 | 0.02652 | 0.037 / 0.060 / 0.093 |
+| B02 | 0.00000285 | 1.08e-11 | 0.00000285 | 0.698 / 1.232 / 1.433 |
+
+Same merchants repeat. With 148-152 negatives per class, 0.1% allows zero false
+positives. These results do not establish production calibration or risk performance.
+Matched B02 seed 43 run a2801b1f55a14d5aa53830525f03af73 gave zero sample variance
+in accuracy and both F1 scores vs seed 42. A deterministic fit can ignore seed changes.
+
+OpenAI SDK 3.31.0, LightGBM 4.7.0 and scikit-learn 1.9.1 used from installed
+packages. All 12 tests passed, including mocked B03-B09 requests and B04/B07 reuse.
+Ollama timed out and registry DNS blocked lock refresh. No real API benchmark yet.
+
 ## Next
 
-Confirm the business taxonomy and add run metadata before broader comparisons.
+Verify live gateway capabilities, refresh the lock and confirm the business taxonomy.

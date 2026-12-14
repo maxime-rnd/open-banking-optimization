@@ -25,7 +25,13 @@ class Transaction(Record):
 
 class PredictionResult(Record):
     uuid: UUID4
-    label: str = Field(min_length=1)
+    label: str | None = Field(default=None, min_length=1)
+    error: str | None = None
+    expected: str | None = None
+    logprobs: dict[str, float] | None = None
+    token_logprob: float | None = None
+    probability_source: str | None = None
+    response_model: str | None = None
     confidence: float | None = Field(default=None, ge=0, le=1)
     probabilities: dict[str, float] | None = None
     latency_ms: float | None = Field(default=None, ge=0)

@@ -23,8 +23,10 @@ print(row.description, dataset.labels[row.uuid])
 - `schemas.py` defines immutable transaction and prediction records.
 - `datasets.py` separates the CSV target from the five predictor fields and rejects duplicate IDs.
 - `predictors/base.py` defines the shared interface. The TF-IDF baseline lives in
-  `predictors/classical.py`. LLM, Jev and local adapters are placeholders.
-- `evaluation/metrics.py` computes accuracy and macro-F1.
+  `predictors/classical.py`. All inference endpoints use the OpenAI Python SDK.
+- [Baseline register](configs/models/README.md) covers B01-B09, model configuration,
+  metric definitions, control reuse and offline comparisons. The default run is offline.
+- The lockfile predates the new dependencies. Run `uv sync` with registry access first.
 
 ## Research layout
 

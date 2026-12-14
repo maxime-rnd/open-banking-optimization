@@ -63,5 +63,6 @@ class TfidfLogistic(Predictor):
             uuid=transaction.uuid,
             label=self.labels[int(scores.argmax())],
             confidence=float(scores.max()),
+            probability_source="softmax",
             probabilities=dict(zip(self.labels, scores.tolist(), strict=True)),
         )

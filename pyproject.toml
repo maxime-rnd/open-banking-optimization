@@ -6,7 +6,13 @@ build-backend = "uv_build"
 name = "open-banking-optimization"
 version = "0.1.0"
 requires-python = ">=3.11,<4"
-dependencies = ["pydantic>=2.6,<3", "numpy>=1.26,<3"]
+dependencies = [
+    "pydantic>=2.6,<3",
+    "numpy>=1.26,<3",
+    "scikit-learn>=1.5,<2",
+    "lightgbm>=4.5,<5",
+    "openai>=1.60,<4",
+]
 
 [dependency-groups]
 dev = [
