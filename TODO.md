@@ -10,7 +10,7 @@ Updated 2026-12-14 · [Run history](PROGRESS.md) · [Working conventions](AGENTS
 |---|---|---|
 | Reading | 0/22 core, 0/13 supplementary reviews recorded | First two reading notes |
 | Data | 1,800 labeled synthetic rows, four merchant sectors | D01 business taxonomy |
-| Baselines | 2/9 measured, B03-B09 tested with mock SDK responses | Verify live embedding and chat endpoints |
+| Baselines | 2/10 measured, B03-B10 tested with mock SDK responses | Verify live embedding, chat and decision endpoints |
 | WP1-WP7 | 0/79 numbered experiments | Paired controls E1.01 and E1.02 |
 | WP8 | Pending individual results | Shortlist and ablation report |
 
@@ -107,6 +107,8 @@ For each baseline save predictions and a comparable evaluation report on the sam
 - [ ] B07 · Jev zero-shot.
 - [ ] B08 · Jev few-shot if supported.
 - [ ] B09 · Local zero-shot NLI or quantized LLM if resources permit.
+- [ ] B10 · Run [Tev SystemOne choices](configs/experiments/tev.toml) with both prompt releases on Ollama. Model download pending.
+- [x] Named model configuration and versioned prompt registry. [Validation](PROGRESS.md)
 
 ### Metric verification
 

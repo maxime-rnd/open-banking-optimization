@@ -31,6 +31,7 @@ class PredictionResult(Record):
     logprobs: dict[str, float] | None = None
     token_logprob: float | None = None
     probability_source: str | None = None
+    provider_confidence: float | None = Field(default=None, ge=0, le=1)
     response_model: str | None = None
     confidence: float | None = Field(default=None, ge=0, le=1)
     probabilities: dict[str, float] | None = None

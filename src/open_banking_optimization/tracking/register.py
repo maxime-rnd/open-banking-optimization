@@ -71,6 +71,8 @@ def compare(records):
             if axis == "prompt" and cfg["prompt"] is None:
                 continue
             value = cfg.pop(axis)
+            if axis == "prompt" and isinstance(value, dict):
+                value = f"{value['name']}@{value['version']}#{value['sha256']}"
             grouped[digest(cfg)].append((value, record))
         output[axis] = []
         for key, group in grouped.items():

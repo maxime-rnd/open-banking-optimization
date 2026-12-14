@@ -88,6 +88,16 @@ OpenAI SDK 3.31.0, LightGBM 4.7.0 and scikit-learn 1.9.1 used from installed
 packages. All 12 tests passed, including mocked B03-B09 requests and B04/B07 reuse.
 Ollama timed out and registry DNS blocked lock refresh. No real API benchmark yet.
 
+## 2026-12-14 · Named benchmarks and prompt releases
+
+Added validated CLI/TOML variants, immutable merchant-category 1.0.0 and 1.1.0
+templates, release hashes and snapshots, plus SystemOne choice and binary calls
+through the OpenAI SDK. Legacy IDs remain available for old automation.
+Verified 16 tests, lint, types, packaged JSON, a chat dry run and five offline
+eval rows. Version changes produced separate mock calls and exact repeats reused
+the control. The local Ollama server accepted the route but returned model not
+found. DNS blocked the Tev pull. B10 has no live scores.
+
 ## Next
 
 Verify live gateway capabilities, refresh the lock and confirm the business taxonomy.

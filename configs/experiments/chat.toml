@@ -1,0 +1,17 @@
+[run]
+limit = 10
+
+[[models]]
+model_type = "llm"
+strategy = "zero-shot"
+prompt_version = "1.1.0"
+temperature = 0.0
+max_tokens = 32
+
+[[models]]
+model_type = "llm"
+strategy = "few-shot"
+shots_per_class = 2
+prompt_version = "1.1.0"
+temperature = 0.0
+max_tokens = 32

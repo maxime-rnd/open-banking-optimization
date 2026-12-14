@@ -1,48 +1,86 @@
-# Baseline register
+# Named benchmarks
 
-Run `uv run python scripts/benchmark.py` from the project root for B01 and B02.
-All runs fit or select examples from train and use the same ordered eval rows.
-`--limit N` takes the first N evaluation rows only. Test rows never enter fitting or scoring.
+Run from the repository root. Without arguments the script compares both TF-IDF models.
+Select a method with `--model-type`, an API deployment with `--model-name` and a compatible
+`--strategy`. Internal research IDs remain in reports for traceability.
 
-| ID | Method | Model variable |
+| Type | Strategy | Default model environment variable |
 |---|---|---|
-| B01 | TF-IDF and NumPy softmax regression | Offline |
-| B02 | TF-IDF and LightGBM | Offline |
-| B03 | Frozen embeddings in batches of 32 for training, logistic regression | EMBEDDING_MODEL |
-| B04 / B05 | Zero-shot / first train example per class | LLM_MODEL |
-| B06 | Single-token codebook, class logprobs | LLM_MODEL |
-| B07 / B08 | Jev through a chat-compatible gateway, zero-shot / same fixed examples | JEV_MODEL |
-| B09 | Local chat model on loopback | LOCAL_MODEL |
+| tfidf-logistic, tfidf-lightgbm | supervised | Offline |
+| embedding | supervised, frozen embeddings and logistic regression | EMBEDDING_MODEL |
+| llm | zero-shot, few-shot, logprobs | LLM_MODEL |
+| jev | zero-shot, few-shot via a chat-compatible gateway | JEV_MODEL |
+| local | zero-shot chat on loopback | LOCAL_MODEL |
+| decision | zero-shot SystemOne choices, including Tev | DECISION_MODEL |
 
-## Connecting an endpoint
-
-Set OPENAI_BASE_URL including the API version path and OPENAI_API_KEY in the process environment.
-Supply model IDs above. To isolate providers, set both PREFIX_BASE_URL and PREFIX_API_KEY
-for the relevant prefix (LLM, EMBEDDING, JEV or LOCAL). A custom URL requires its own key.
-Use approved endpoints for all transmitted descriptions and examples. No secrets go in configs.
-Only use B07/B08 when the gateway maps chat completions to Jev with these semantics.
-B08 additionally requires demonstration support. B09 does not verify quantization.
-
-PowerShell example for an already running Ollama server with installed models.
-Replace example model IDs with available names.
-
-```powershell
-$env:LOCAL_BASE_URL = "http://127.0.0.1:11434/v1"
-$env:LOCAL_API_KEY = "ollama"
-$env:LOCAL_MODEL = "qwen2.5:0.5b"
-$env:EMBEDDING_BASE_URL = $env:LOCAL_BASE_URL
-$env:EMBEDDING_API_KEY = "ollama"
-$env:EMBEDDING_MODEL = "all-minilm"
-uv run python scripts/benchmark.py --baselines B01 B02 B03 B09 --limit 10 --allow-api --max-calls 52
+```sh
+uv run python scripts/benchmark.py --help
+uv run python scripts/benchmark.py --model-type tfidf-lightgbm --seed 42
+uv run python scripts/benchmark.py --model-type llm --model-name company-model --strategy few-shot --shots-per-class 2 --prompt-version 1.1.0 --temperature 0 --top-p 0.9 --max-tokens 32 --limit 10 --dry-run
+uv run python scripts/benchmark.py --config configs/experiments/chat.toml --model-name company-model --dry-run
 ```
 
-With a configured company gateway, try
-`uv run python scripts/benchmark.py --baselines B04 B05 --limit 5 --allow-api --max-calls 10`.
-Requests use the OpenAI client with zero automatic retries. The cap counts logical requests,
-including embedding training batches. No monetary ceiling is enforced. The cap is checked
-before cache lookup. B04/B07 reuse completed, error-free controls matching configuration,
-code and dataset hashes. Use versioned model IDs and `--repeat` for fresh measurements.
-Use `--seed` only with endpoints that support it. Chat temperature is zero.
+[Chat matrix](../experiments/chat.toml) compares two strategies. [Tev matrix](../experiments/tev.toml)
+compares two releases. Add one [[models]] section per variant. CLI model flags override every
+entry. [run] supports data, output, limit and target. Paths resolve from the working directory.
+Evaluation always uses the same ordered eval rows. `--limit` caps evaluation only.
+
+Use OPENAI_BASE_URL including /v1 and OPENAI_API_KEY for the company gateway.
+Alternatively set PREFIX_BASE_URL and PREFIX_API_KEY using the uppercase model type.
+`--base-url` overrides the URL and requires the provider-specific credential by default.
+`--api-key-env` names a credential variable. Never pass a key as an argument.
+Use `--prices INPUT OUTPUT` for rates per million tokens, `--timeout` for seconds,
+`--batch-size` for training embeddings and `--top-logprobs` for codebook scoring.
+
+Replace `--dry-run` with `--allow-api --max-calls N` for live runs. The cap counts
+logical requests before control reuse, including training embedding batches.
+There are no automatic retries or monetary limit. Use a versioned deployment ID.
+Successful zero-shot runs with identical settings are reused unless `--repeat` is set.
+
+## Ollama and Tev
+
+Start Ollama locally. The default Tev endpoint is http://127.0.0.1:11434/v1.
+The OpenAI SDK posts to /systemone under this base, using the
+[Tev decision contract](https://ollama.com/library/tev1:0.8b).
+The binary utility asks one question and prints P(true) and the decision at 0.5.
+The benchmark uses a choice question over the training taxonomy (2-26 labels).
+Provider confidence measures concentration and is recorded separately from the selected probability.
+
+```sh
+ollama pull tev1:0.8b
+uv run python scripts/ask.py "Le client demande un remboursement" --ask "Est-ce une demande de facturation ?"
+uv run python scripts/benchmark.py --model-type decision --model-name tev1:0.8b --prompt-version 1.1.0 --limit 10 --allow-api --max-calls 10
+uv run python scripts/benchmark.py --config configs/experiments/tev.toml --allow-api --max-calls 20
+```
+
+## Prompt releases
+
+```python
+from pathlib import Path
+from open_banking_optimization import Prompt
+
+prompt = Prompt.load("merchant-category", "1.1.0")
+messages = prompt.render("CAFE MISTRAL", ["dining", "transport"])
+print(prompt.sha256)
+custom = Prompt(
+    name="merchant-fr",
+    version="1.0.0",
+    system="Choisir une seule cle parmi {labels}.",
+    user="Libelle bancaire : {description}",
+    decision_question="Quelle est la categorie du commercant ?",
+)
+custom.publish(Path("configs/prompts"))
+```
+
+Use `--prompt-dir configs/prompts --prompt-name merchant-fr --prompt-version 1.0.0`
+and optionally `--prompt-sha256` for a pinned release. Publish once per name and
+semantic version. Unknown versions fail. Templates are immutable Pydantic values.
+The system template requires one {labels} placeholder and the user template one
+{description} placeholder. Few-shot messages apply the same user template to
+the first N training examples per class. SystemOne uses decision_question plus
+the rendered user state and the actual class keys. Report configs include the
+release, template snapshot, checksum, label order, example UUIDs and generation settings.
+Never embed secrets or private examples in templates.
 
 ## Outputs and interpretation
 
@@ -50,7 +88,7 @@ Each run creates a new reports/register/<run>/comparison.json pointing to report
 and predictions.jsonl for each model, including reused controls in their original run.
 Predictions retain UUID, truth, output, error category, timing, available usage,
 model ID and optional scores. No descriptions, credentials or full API responses are saved.
-A prompt hash identifies variants. Keep the actual prompt in a controlled config.
+Templates are included in local reports.
 Use `open_banking_optimization.tracking.register.replay(folder)` to rescore offline.
 
 - Classification uses all rows. Errors count as misses and occupy the last confusion
@@ -66,7 +104,7 @@ Use `open_banking_optimization.tracking.register.replay(folder)` to rescore offl
   `--target 0.95` accepts whole confidence ties and divides by all requested rows.
   These are descriptive eval metrics, not deployable threshold estimates.
 - Missing metrics are null. Inspect probability_rows and confidence_rows for denominators.
-  B06 requests 20 top tokens. Multi-word labels map to exact A-T codes. Require a single
+  Logprob scoring requests 20 top tokens by default. Multi-word labels map to exact A-T codes. Require a single
   emitted code and all options in the returned scores. Record raw code logprobs and
   normalize only over allowed codes. Missing options fail explicitly. Other chat models
   may expose structured message fields class_probabilities or class_logprobs keyed by
@@ -79,3 +117,4 @@ Use `open_banking_optimization.tracking.register.replay(folder)` to rescore offl
   sample variance of accuracy and both F1 scores across seed, prompt or model variants.
   It checks ordered UUIDs and truth, holds other settings fixed within baseline,
   and averages repeats of each variant. Empty groups indicate insufficient comparisons.
+

@@ -10,8 +10,10 @@ from uuid import uuid4
 
 from openai import DefaultHttpxClient, OpenAI
 
-from open_banking_optimization import Dataset, PredictionResult
+from open_banking_optimization import Dataset, PredictionResult, Prompt
+from open_banking_optimization.benchmark import ModelConfig
 from open_banking_optimization.evaluation.metrics import summarize
+from open_banking_optimization.predictors.decision import DecisionPredictor
 from open_banking_optimization.predictors.llm import ChatPredictor, gateway_scores
 from open_banking_optimization.tracking.register import compare, replay
 from scripts import benchmark
@@ -105,6 +107,18 @@ class SDKTests(TestCase):
         def handler(request):
             body = json.loads(request.content)
             self.requests.append(body)
+            if request.url.path == "/v1/systemone":
+                task = body["questions"]["decision"]
+                if task["type"] == "noul":
+                    answer = {"noul": 0.73}
+                else:
+                    keys = list(task["criteria"])
+                    answer = {
+                        "choice": keys[0],
+                        "probabilities": {k: 1 / len(keys) for k in keys},
+                        "confidence": 0.0,
+                    }
+                return http.Response(200, json={"answers": {"decision": answer}})
             if "input" in body:
                 data = [
                     {
@@ -159,6 +173,142 @@ class SDKTests(TestCase):
         return OpenAI(
             http_client=DefaultHttpxClient(transport=self.transport), **kwargs
         )
+
+    def test_systemone_contract(self):
+        prompt = Prompt.load("merchant-category", "1.1.0")
+        row = Dataset.from_directory("data/dataset_1").eval[0]
+        with self.client(api_key="mock", base_url="http://localhost:11434/v1") as sdk:
+            predictor = DecisionPredictor(sdk, "tev1:0.8b", prompt)
+            self.assertEqual(predictor.ask("Refund", "Billing?"), 0.73)
+            result = predictor.predict(row, labels=["food", "travel"])
+            self.assertEqual(result.confidence, 0.5)
+            self.assertEqual(result.provider_confidence, 0.0)
+            self.assertEqual(
+                self.requests[-1]["questions"]["decision"]["instructions"],
+                prompt.decision_question,
+            )
+            self.assertEqual(
+                self.requests[-1]["state"],
+                prompt.user.format(description=row.description),
+            )
+
+    def test_prompt_registry(self):
+        with TemporaryDirectory() as root:
+            directory = Path(root)
+            p = Prompt.load("merchant-category", "1.0.0")
+            p.publish(directory)
+            with self.assertRaises(FileExistsError):
+                p.publish(directory)
+            with self.assertRaises(ValueError):
+                Prompt.load(p.name, p.version, directory=directory, sha256="0" * 64)
+            with self.assertRaises(ValueError):
+                Prompt.load(p.name, "1.0.1", directory=directory)
+            with self.assertRaises(ValueError):
+                Prompt(
+                    name="foo",
+                    version="1.0.0",
+                    system="{labels}",
+                    user="{description.__class__}",
+                )
+            self.assertEqual(
+                p.render("{labels}", ["a", "b"])[-1]["content"], "{labels}"
+            )
+            with self.assertRaises(ValueError):
+                ModelConfig.model_validate({"model_type": "decision", "temperature": 1})
+
+    def test_named_variants_and_prompt_cache(self):
+        with (
+            TemporaryDirectory() as output,
+            patch.dict(
+                os.environ,
+                {
+                    "OPENAI_BASE_URL": "http://localhost:11434/v1",
+                    "OPENAI_API_KEY": "mock",
+                },
+                clear=True,
+            ),
+            patch.object(benchmark, "OpenAI", self.client),
+        ):
+            args = [
+                "benchmark",
+                "--output",
+                output,
+                "--allow-api",
+                "--max-calls",
+                "1",
+                "--limit",
+                "1",
+                "--model-type",
+                "llm",
+                "--model-name",
+                "custom",
+                "--temperature",
+                "0.3",
+                "--top-p",
+                "0.8",
+                "--max-tokens",
+                "8",
+            ]
+            for version in ["1.0.0", "1.1.0", "1.1.0"]:
+                with patch("sys.argv", [*args, "--prompt-version", version]):
+                    benchmark.main()
+            self.assertEqual(len(self.requests), 2)
+            self.assertNotEqual(
+                self.requests[0]["messages"], self.requests[1]["messages"]
+            )
+            for key, expected in {
+                "model": "custom",
+                "temperature": 0.3,
+                "top_p": 0.8,
+                "max_tokens": 8,
+            }.items():
+                self.assertEqual(self.requests[-1][key], expected)
+            records = [
+                json.loads(path.read_text())
+                for path in Path(output).glob("*/*/report.json")
+            ]
+            self.assertEqual(len(compare(records)["prompt"]), 1)
+            self.assertEqual(
+                {r["config"]["prompt"]["version"] for r in records}, {"1.0.0", "1.1.0"}
+            )
+            with patch(
+                "sys.argv", [*args, "--strategy", "few-shot", "--shots-per-class", "2"]
+            ):
+                benchmark.main()
+            self.assertEqual(len(self.requests[-1]["messages"]), 18)
+
+    def test_tev_matrix(self):
+        with (
+            TemporaryDirectory() as output,
+            patch.dict(os.environ, {}, clear=True),
+            patch.object(benchmark, "OpenAI", self.client),
+        ):
+            args = [
+                "benchmark",
+                "--output",
+                output,
+                "--config",
+                "configs/experiments/tev.toml",
+                "--limit",
+                "1",
+            ]
+            with patch("sys.argv", [*args, "--dry-run"]):
+                benchmark.main()
+            self.assertFalse(self.requests)
+            self.assertFalse(list(Path(output).iterdir()))
+            with patch("sys.argv", [*args, "--allow-api", "--max-calls", "2"]):
+                benchmark.main()
+            self.assertEqual(len(self.requests), 2)
+            self.assertNotEqual(
+                self.requests[0]["questions"], self.requests[1]["questions"]
+            )
+            reports = [
+                json.loads(path.read_text())
+                for path in Path(output).glob("*/*/report.json")
+            ]
+            self.assertEqual(len(compare(reports)["prompt"]), 1)
+            self.assertEqual(len({r["config"]["cohort"] for r in reports}), 1)
+            self.assertTrue(all(r["metrics"]["probability_rows"] == 1 for r in reports))
 
     def test_multiword_codes_and_missing_options(self):
         row = Dataset.from_directory("data/dataset_1").eval[0]

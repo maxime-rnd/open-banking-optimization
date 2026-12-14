@@ -23,6 +23,8 @@ for Python imports. Keep code, comments and project documentation in English.
 
 - Always use the OpenAI Python client for chat, embeddings and remote model calls,
   including local Ollama and company gateways. Configure model IDs and endpoints externally.
+- Use named model types, deployment names and explicit prompt versions for benchmarks.
+  Publish new prompt versions instead of modifying existing releases.
 
 - Keep five transaction inputs and a sixth CSV target, `label`. Separate labels by UUID before prediction.
 - Fit on train, tune on eval and reserve both test splits for final evaluation.

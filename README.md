@@ -24,9 +24,18 @@ print(row.description, dataset.labels[row.uuid])
 - `datasets.py` separates the CSV target from the five predictor fields and rejects duplicate IDs.
 - `predictors/base.py` defines the shared interface. The TF-IDF baseline lives in
   `predictors/classical.py`. All inference endpoints use the OpenAI Python SDK.
-- [Baseline register](configs/models/README.md) covers B01-B09, model configuration,
+- [Baseline register](configs/models/README.md) covers named models, Tev, versioned prompts,
   metric definitions, control reuse and offline comparisons. The default run is offline.
 - The lockfile predates the new dependencies. Run `uv sync` with registry access first.
+
+## Compare prompt versions
+
+```sh
+uv run python scripts/benchmark.py --model-type llm --model-name company-model --prompt-version 1.1.0 --dry-run
+uv run python scripts/benchmark.py --config configs/experiments/tev.toml --dry-run
+```
+
+See the [model guide](configs/models/README.md) for live runs, template publishing and the binary decision utility.
 
 ## Research layout
 

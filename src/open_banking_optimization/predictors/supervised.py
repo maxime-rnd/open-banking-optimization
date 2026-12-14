@@ -9,7 +9,15 @@ from .base import Predictor
 
 
 class Supervised(Predictor):
-    def __init__(self, seed: int, client: OpenAI | None = None, model: str = ""):
+    def __init__(
+        self,
+        seed: int,
+        client: OpenAI | None = None,
+        model: str = "",
+        *,
+        batch_size: int = 32,
+    ):
+        self.batch_size = batch_size
         self.seed, self.client, self.model = seed, client, model
         self.training_tokens: int | None = 0 if client else None
 
@@ -42,8 +50,8 @@ class Supervised(Predictor):
             )
         else:
             batches = []
-            for start in range(0, len(texts), 32):
-                vectors, tokens = self.embed(texts[start : start + 32])
+            for start in range(0, len(texts), self.batch_size):
+                vectors, tokens = self.embed(texts[start : start + self.batch_size])
                 batches.append(vectors)
                 self.training_tokens = (
                     self.training_tokens + tokens
