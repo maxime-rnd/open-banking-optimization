@@ -111,3 +111,7 @@ bootstrap replicates (seed 42). No test rows scored or API credits consumed.
 ## Next
 
 Validate live decision models and compare on a richer development set.
+
+## 2026-12-15 · Classifier optimization research catalogue
+
+Added [CLASSIFIER_OPTIMIZATION.md](CLASSIFIER_OPTIMIZATION.md) on `research/classifier-optimization`: 20 methods ordered by implementation complexity, with proposed experiments, references, packages, resource requirements and applicability to LLM/typed decision models. Verified the committed document by reading it back from GitHub. Documentation only; no experiments, dependencies, API calls or test evaluations. References are reading leads, not independently reviewed papers. Existing TODO experiment IDs and completion counts remain unchanged. Next: verify live endpoints and improve development data before comparing methods.
