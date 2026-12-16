@@ -1,5 +1,6 @@
 """OpenAI-compatible classification with an explicit one-token codebook."""
 
+import json
 import math
 from collections.abc import Sequence
 from typing import Any
@@ -55,7 +56,13 @@ class ChatPredictor(Predictor):
         top_p: float | None = None,
         max_tokens: int | None = None,
         top_logprobs: int = 20,
+        definitions: dict[str, str] | None = None,
+        disable_thinking: bool = False,
+        constrained: bool = False,
     ):
+        self.definitions = definitions
+        self.disable_thinking = disable_thinking
+        self.constrained = constrained
         self.prompt = prompt
         self.temperature = temperature
         self.top_p = top_p
@@ -94,8 +101,19 @@ class ChatPredictor(Predictor):
             labels,
             examples=self.examples,
             logprobs=self.logprobs,
+            definitions=self.definitions,
         )
         options: dict[str, Any] = {}
+        if self.disable_thinking:
+            options["reasoning_effort"] = "none"
+        if self.constrained:
+            options["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "category",
+                    "schema": {"type": "string", "enum": list(codes)},
+                },
+            }
         if self.top_p is not None:
             options["top_p"] = self.top_p
         if self.logprobs:
@@ -128,6 +146,13 @@ class ChatPredictor(Predictor):
         if not choice.message or not isinstance(choice.message.content, str):
             return base.model_copy(update={"error": "invalid_content"})
         code = choice.message.content.strip()
+        if self.constrained:
+            try:
+                code = json.loads(code)
+            except json.JSONDecodeError:
+                return base.model_copy(update={"error": "invalid_json"})
+            if not isinstance(code, str):
+                return base.model_copy(update={"error": "invalid_label"})
         tokens = choice.logprobs.content if choice.logprobs else None
         label = codes.get(code)
         if not self.logprobs:

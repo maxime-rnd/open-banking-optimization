@@ -1,8 +1,16 @@
 # Open Banking Optimization · Research tracker
 
-Updated 2026-12-14 · [Run history](PROGRESS.md) · [Working conventions](AGENTS.md)
+Updated 2026-12-16 · [Run history](PROGRESS.md) · [Working conventions](AGENTS.md)
 
 **Research question.** Which changes to questions, labels and decision rules transfer between a generative LLM and Jev at equal inference cost? Start with black-box APIs and no fine-tuning.
+
+**Implementation status, 2026-12-16.** [Study CLI](experiments/STUDIES.md) and [configuration](configs/study.toml) cover WP1-WP3. Numbered checkboxes track completed studies, excluding smoke tests on synthetic subsets. See PROGRESS.md for pilot results.
+
+- [x] Package TXT prompt versions, configuration snapshots and request caps.
+- [x] Pilot 20 generated questions per target, two-way transfer, definition variants and train-only retrieval.
+- [x] Pilot tree-guided, feedback-guided and deterministic feature generation.
+- [ ] Expand the merchant vocabulary and run grouped validation across merchants and time.
+- [ ] Verify on Jev, calibrate pricing and run full paired sweeps across seeds.
 
 **Next session.** Start R06 and R03. In parallel, define the category contract in D01. Do not spend API credits until the cache and budget checks pass.
 
@@ -10,8 +18,8 @@ Updated 2026-12-14 · [Run history](PROGRESS.md) · [Working conventions](AGENTS
 |---|---|---|
 | Reading | 0/22 core, 0/13 supplementary reviews recorded | First two reading notes |
 | Data | 1,800 labeled synthetic rows, four merchant sectors | D01 business taxonomy |
-| Baselines | 2/10 measured, B03-B10 tested with mock SDK responses | Verify live embedding, chat and decision endpoints |
-| WP1-WP7 | 0/79 numbered experiments | Paired controls E1.01 and E1.02 |
+| Baselines | 2/10 measured, B03-B10 tested with mock SDK responses | Extend local SDK smoke tests to full cohorts |
+| WP1-WP7 | 0/79 numbered experiments | Expand pilots to unseen merchants and Jev |
 | WP8 | Pending individual results | Shortlist and ablation report |
 
 Check a box only when evidence is linked in [PROGRESS.md](PROGRESS.md). Mark blocked or skipped items inline with the reason. Update counts and date together. Reuse an existing control whenever its inputs and configuration match. Record negative results too.

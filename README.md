@@ -68,3 +68,7 @@ Five-column files remain supported for unlabeled inference.
 The benchmark fits on dataset_1/train and scores dataset_1/eval. Each merchant
 has one fixed category and appears in both splits. Perfect scores here only
 demonstrate recognition of familiar merchants. The business taxonomy is pending.
+
+## Optimization studies
+
+See [WP1-WP3 and feature engineering](experiments/STUDIES.md) and [the TOML defaults](configs/study.toml). Start with `uv run python scripts/study.py prompts --limit 4` against local Ollama.

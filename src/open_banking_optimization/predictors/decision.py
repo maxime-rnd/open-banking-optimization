@@ -12,6 +12,8 @@ from .base import Predictor
 
 
 class Answer(BaseModel):
+    input_tokens: int | None = None
+    output_tokens: int | None = None
     choice: str | None = None
     probabilities: dict[str, float] | None = None
     confidence: float | None = Field(default=None, ge=0, le=1)
@@ -19,7 +21,15 @@ class Answer(BaseModel):
 
 
 class DecisionPredictor(Predictor):
-    def __init__(self, client: OpenAI, model: str, prompt: Prompt | None = None):
+    def __init__(
+        self,
+        client: OpenAI,
+        model: str,
+        prompt: Prompt | None = None,
+        *,
+        definitions: dict[str, str] | None = None,
+    ):
+        self.definitions = definitions
         self.client, self.model, self.prompt = client, model, prompt
 
     def _request(self, state: str, task: dict) -> Answer:
@@ -27,7 +37,13 @@ class DecisionPredictor(Predictor):
         result = self.client.post("/systemone", body=payload, cast_to=object)
         if not isinstance(result, dict) or not isinstance(result.get("answers"), dict):
             raise TypeError("Missing SystemOne answers")
-        return Answer.model_validate(result["answers"].get("decision"))
+        usage = result.get("usage") or {}
+        return Answer.model_validate(
+            {
+                **result["answers"]["decision"],
+                **{k: usage.get(k) for k in ("input_tokens", "output_tokens")},
+            }
+        )
 
     def ask(self, text: str, question: str) -> float:
         """Return P(true) for one binary question."""
@@ -47,17 +63,21 @@ class DecisionPredictor(Predictor):
         if not instructions:
             raise ValueError("Missing decision question")
         state = (
-            self.prompt.user.format(description=transaction.description)
+            (self.prompt.state or self.prompt.user).format(
+                description=transaction.description
+            )
             if self.prompt
             else transaction.description
         )
+        if self.definitions is not None and set(self.definitions) != set(labels):
+            raise ValueError("Definition IDs must match the taxonomy")
         try:
             answer = self._request(
                 state,
                 {
                     "type": "choice",
                     "instructions": instructions,
-                    "criteria": dict.fromkeys(labels),
+                    "criteria": self.definitions or dict.fromkeys(labels),
                 },
             )
             scores = answer.probabilities
@@ -78,10 +98,12 @@ class DecisionPredictor(Predictor):
                 confidence=scores[label],
                 provider_confidence=answer.confidence,
                 probability_source="systemone",
+                input_tokens=answer.input_tokens,
+                output_tokens=answer.output_tokens,
             )
         except NotFoundError as exc:
             raise RuntimeError(
                 f"Check the SystemOne endpoint and whether {self.model} is installed"
             ) from exc
-        except (APIError, ValueError, TypeError) as exc:
+        except (APIError, ValueError, TypeError, KeyError) as exc:
             return PredictionResult(uuid=transaction.uuid, error=type(exc).__name__)

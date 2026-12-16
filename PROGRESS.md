@@ -111,3 +111,31 @@ bootstrap replicates (seed 42). No test rows scored or API credits consumed.
 ## Next
 
 Validate live decision models and compare on a richer development set.
+
+## 2026-12-16
+
+Added TXT prompt releases (including decision state), configs/study.toml, a budgeted
+OpenAI SDK study runner, search adaptations, definition variants, retrieval and
+feature selection. See [commands and limitations](experiments/STUDIES.md).
+Local artifacts under reports/studies/ are excluded from Git. No test split was
+scored. No paid endpoint was used. Synthetic pilots only, no research sign-off.
+
+- Manual pilot 1d5575f920954fa79ce873cfa6fded66 used eight eval rows.
+- Candidate pilot c10ea5ad561044699971c0bf5ca0b923 used Qwen3 4B as optimizer,
+  four development rows from train, 20 new candidates plus the parent per target
+  and four eval rows. 88 search requests per source, 208 total. Unknown prices.
+  Macro-F1 on Qwen / Tev was 0.100 / 0.250 from Qwen and 0.100 / 0.375 from Tev.
+  Best manual scores were 0.100 / 0.333. Tev is a proxy, Jev remains unverified.
+- Transfer pilots: OPRO abc44b07, ProTeGi 7764a344, MIPROv2 ef9142e2,
+  TextGrad b97f3a3a, GEPA definitions 3c153603 and joint 19741c2b.
+  Earlier duplicate proposals and runaway critiques prompted structured outputs.
+- Label pilots 7bbde504 and 4f51cd9d cover the eight catalog and runtime variants.
+  Retrieval 23530ab7 covers all selectors at k=3 and five MMR settings on one row.
+- Feature pilots on the same 40 eval rows, one round each: baseline macro-F1
+  0.736, tree-guided 0.736 (87917cc0), CAAFE-style 0.784 (9f59b0bf),
+  interactions 1.000 (63076f69). The latter selected contains:studio, a synthetic
+  shortcut. Do not extrapolate to new merchants.
+- Ruff and ty passed. 26 unittest tests passed with a separate local Python 3.12
+  runtime. The Windows project venv launcher was inaccessible to uv.
+- Next: richer merchant groups, full paired runs with matched pricing, more seeds,
+  Jev and external implementation comparisons.

@@ -25,10 +25,15 @@ class Prompt(BaseModel):
     system: str = Field(min_length=1)
     user: str = Field(min_length=1)
     decision_question: str | None = Field(default=None, min_length=1)
+    state: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def validate_templates(self) -> Self:
-        for template, required in ((self.system, "labels"), (self.user, "description")):
+        for template, required in (
+            (self.system, "labels"),
+            (self.user, "description"),
+            (self.state or self.user, "description"),
+        ):
             fields = [
                 (field, spec, conversion)
                 for _, field, spec, conversion in Formatter().parse(template)
@@ -42,7 +47,10 @@ class Prompt(BaseModel):
 
     @property
     def sha256(self) -> str:
-        payload = json.dumps(self.model_dump(), sort_keys=True, separators=(",", ":"))
+        data = self.model_dump()
+        if self.state is None:
+            data.pop("state")
+        payload = json.dumps(data, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(payload.encode()).hexdigest()
 
     @classmethod
@@ -59,11 +67,20 @@ class Prompt(BaseModel):
                 "Provide a safe prompt name and exact major.minor.patch version"
             )
         path = (directory or BUILTINS) / name / f"{version}.json"
-        if not path.is_file():
+        folder = path.with_suffix("")
+        if folder.is_dir():
+            parts = {
+                k: (folder / f"{k}.txt").read_text(encoding="utf-8")
+                for k in ("system", "user", "state", "decision_question")
+                if (folder / f"{k}.txt").is_file()
+            }
+            prompt = cls.model_validate({"name": name, "version": version, **parts})
+        elif path.is_file():
+            prompt = cls.model_validate_json(path.read_bytes())
+        else:
             raise ValueError(
                 f"Unknown prompt release {name}@{version} in {path.parent}"
             )
-        prompt = cls.model_validate_json(path.read_bytes())
         if (prompt.name, prompt.version) != (name, version):
             raise ValueError("Prompt metadata differs from its release path")
         if sha256 is not None and prompt.sha256 != sha256:
@@ -71,10 +88,14 @@ class Prompt(BaseModel):
         return prompt
 
     def publish(self, directory: Path) -> Path:
-        path = directory / self.name / f"{self.version}.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("x", encoding="utf-8") as file:
-            file.write(self.model_dump_json(indent=2) + "\n")
+        path = directory / self.name / self.version
+        if (path.parent / f"{self.version}.json").exists():
+            raise FileExistsError(path)
+        path.mkdir(parents=True, exist_ok=False)
+        for key in ("system", "user", "state", "decision_question"):
+            value = getattr(self, key)
+            if value is not None:
+                (path / f"{key}.txt").write_text(value, encoding="utf-8", newline="\n")
         return path
 
     @staticmethod
@@ -98,14 +119,22 @@ class Prompt(BaseModel):
         *,
         examples: Sequence[tuple[str, str]] = (),
         logprobs: bool = False,
+        definitions: dict[str, str] | None = None,
     ) -> list[ChatCompletionMessageParam]:
         codes = self.codebook(labels, logprobs)
         reverse = {label: key for key, label in codes.items()}
+        if definitions is not None and set(definitions) != set(labels):
+            raise ValueError("Definition IDs must match the taxonomy")
+        options = (
+            {key: f"{label}: {definitions[label]}" for key, label in codes.items()}
+            if definitions
+            else codes
+        )
         messages: list[ChatCompletionMessageParam] = [
             {
                 "role": "system",
                 "content": self.system.format(
-                    labels=json.dumps(codes, ensure_ascii=False)
+                    labels=json.dumps(options, ensure_ascii=False)
                 ),
             }
         ]
