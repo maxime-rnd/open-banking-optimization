@@ -4,7 +4,7 @@ Updated 2026-12-16 · [Run history](PROGRESS.md) · [Working conventions](AGENTS
 
 **Research question.** Which changes to questions, labels and decision rules transfer between a generative LLM and Jev at equal inference cost? Start with black-box APIs and no fine-tuning.
 
-**Implementation status, 2026-12-16.** [Study CLI](experiments/STUDIES.md) and [configuration](configs/study.toml) cover WP1-WP3. Numbered checkboxes track completed studies, excluding smoke tests on synthetic subsets. See PROGRESS.md for pilot results.
+**Implementation status, 2026-12-16.** [Study CLI](experiments/STUDIES.md) and [configuration](configs/config.py) cover WP1-WP3. Numbered checkboxes track completed studies, excluding smoke tests on synthetic subsets. See PROGRESS.md for pilot results.
 
 - [x] Package TXT prompt versions, configuration snapshots and request caps.
 - [x] Pilot 20 generated questions per target, two-way transfer, definition variants and train-only retrieval.

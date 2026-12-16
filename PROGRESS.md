@@ -139,3 +139,10 @@ scored. No paid endpoint was used. Synthetic pilots only, no research sign-off.
   runtime. The Windows project venv launcher was inaccessible to uv.
 - Next: richer merchant groups, full paired runs with matched pricing, more seeds,
   Jev and external implementation comparisons.
+
+### 2026-12-16 | Python study configuration
+
+Replaced configs/study.toml with configs/config.py. Verified all seven sections
+against the previous defaults. Partial Python overrides and CLI options retain
+per-study isolation. Remote access still requires a CLI opt-in. Baseline benchmark
+TOML files are unchanged. Ruff, ty and 27 unittest tests passed. No model calls.

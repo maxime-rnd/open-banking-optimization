@@ -1,10 +1,10 @@
 """Run controlled prompt, definition and retrieval studies on development data."""
 
 import argparse
+import ast
 import json
 import math
 import sys
-import tomllib
 from pathlib import Path
 from uuid import uuid4
 
@@ -257,12 +257,48 @@ SECTIONS = {
 }
 
 
-def config_flags(path, study):
-    config = tomllib.loads(path.read_text(encoding="utf-8"))
+DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "configs" / "config.py"
+
+
+def read_config(path: Path) -> dict[str, dict]:
+    """Read section dictionaries without executing arbitrary Python files."""
+    module = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+    sections = {}
+    for node in module.body:
+        match node:
+            case ast.Expr(value=ast.Constant(value=str())):
+                continue
+            case (
+                ast.Assign(targets=[ast.Name(id=name)], value=value)
+                | ast.AnnAssign(target=ast.Name(id=name), value=ast.expr() as value)
+            ):
+                key = name.lower()
+                if (
+                    key not in SECTIONS
+                    or key in sections
+                    or not isinstance(value, ast.Dict)
+                ):
+                    raise ValueError(f"Invalid or duplicate section {name} in {path}")
+                values = ast.literal_eval(value)
+                if len(values) != len(value.keys) or not all(
+                    isinstance(k, str) for k in values
+                ):
+                    raise ValueError(f"Invalid or duplicate key in {name}")
+                sections[key] = values
+            case _:
+                raise ValueError(
+                    f"{path}:{node.lineno}: expected a literal dictionary assignment"
+                )
+    return sections
+
+
+def config_flags(path: Path, study: str) -> list[str]:
+    config = read_config(DEFAULT_CONFIG)
+    if path.resolve() != DEFAULT_CONFIG:
+        for section, overrides in read_config(path).items():
+            config.setdefault(section, {}).update(overrides)
     flags = []
     for section, values in config.items():
-        if section not in SECTIONS or not isinstance(values, dict):
-            raise ValueError(f"Unknown configuration section {section}")
         extra = set(values) - set(SECTIONS[section].split())
         if extra:
             raise ValueError(f"Unknown keys in {section}: {sorted(extra)}")
@@ -275,7 +311,12 @@ def config_flags(path, study):
                 if section == "labels" and study == "prompts" and key != "pair":
                     continue
                 items = value if isinstance(value, list) else [value]
-                if not items or any(str(v).startswith("--") for v in items):
+                if not items or any(
+                    type(v) not in (str, int, float)
+                    or str(v).startswith("-")
+                    and isinstance(v, str)
+                    for v in items
+                ):
                     raise ValueError(f"Invalid value in {section}.{key}")
                 flags.extend(["--" + key.replace("_", "-"), *map(str, items)])
     return flags
@@ -284,7 +325,7 @@ def config_flags(path, study):
 def parse_args(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     probe = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
-    probe.add_argument("--config", type=Path, default=Path("configs/study.toml"))
+    probe.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     cfg, remaining = probe.parse_known_args(argv)
 
     parser = argparse.ArgumentParser(
@@ -336,7 +377,7 @@ def parse_args(argv=None):
         parser.error("Pass the study name first")
     try:
         flags = config_flags(cfg.config, remaining[0])
-    except (OSError, ValueError) as e:
+    except (OSError, SyntaxError, TypeError, ValueError) as e:
         parser.error(str(e))
     args = parser.parse_args([remaining[0], *flags, *remaining[1:]])
     args.config = cfg.config

@@ -71,4 +71,4 @@ demonstrate recognition of familiar merchants. The business taxonomy is pending.
 
 ## Optimization studies
 
-See [WP1-WP3 and feature engineering](experiments/STUDIES.md) and [the TOML defaults](configs/study.toml). Start with `uv run python scripts/study.py prompts --limit 4` against local Ollama.
+See [WP1-WP3 and feature engineering](experiments/STUDIES.md) and [the Python defaults](configs/config.py). Start with `uv run python scripts/study.py prompts --limit 4` against local Ollama.

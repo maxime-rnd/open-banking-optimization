@@ -21,9 +21,15 @@ class StudyTests(unittest.TestCase):
 
     def test_config(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "example.toml"
+            path = Path(tmp) / "example.py"
             path.write_text(
-                '[run]\nlimit=8\nmax_calls=0\n[models]\nllm="test-model"\n[retrieval]\nk=[1,3]\n[features]\ncandidates=8'
+                'RUN = {"limit": 8, "max_calls": 0}\n'
+                'MODELS = {"llm": "test-model"}\n'
+                'RETRIEVAL = {"k": [1, 3]}\n'
+                'FEATURES = {"candidates": 8}\n'
+            )
+            self.assertEqual(
+                parse_args(["features", "--config", str(path)]).candidates, 8
             )
             args = parse_args(["retrieval", "--config", str(path), "--limit", "3"])
             self.assertEqual(
@@ -32,9 +38,16 @@ class StudyTests(unittest.TestCase):
             )
             with self.assertRaises(RuntimeError):
                 Research(args, self.data, Path(tmp)).reserve("llm")
-            path.write_text("[run]\nallow_remote=true")
+            path.write_text('RUN = {"allow_remote": True}')
             with self.assertRaises(SystemExit):
                 parse_args(["features", "--config", str(path)])
+
+    def test_python_config_is_data_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "unsafe.py"
+            path.write_text("raise RuntimeError('must never execute')")
+            with self.assertRaises(SystemExit):
+                parse_args(["prompts", "--config", str(path)])
 
     def test_prompt(self):
         with tempfile.TemporaryDirectory() as tmp:

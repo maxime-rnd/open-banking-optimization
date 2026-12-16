@@ -1,10 +1,20 @@
 # Optimization studies
 
-Run from the repository root. Edit [configs/study.toml](../configs/study.toml)
-or pass a separate file with --config. CLI values take precedence. Example:
+Run from the repository root. Edit [configs/config.py](../configs/config.py)
+or pass a Python file with --config to override individual keys. The CLI has
+the highest priority. Only literal section dictionaries are read. Imports,
+function calls and other executable statements are rejected. For example,
+a local override file can contain just these two assignments.
+
+```python
+RUN = {"limit": 4, "max_calls": 32}
+MODELS = {"llm": "qwen3:4b"}
+```
+
+Each run records its effective settings in config.json. Example commands
 
 ```bash
-uv run python scripts/study.py prompts --config configs/study.toml --limit 8
+uv run python scripts/study.py prompts --config configs/config.py --limit 8
 uv run python scripts/study.py prompts --method candidates --candidates 20 --dev-per-class 1 --limit 4 --max-calls 225
 uv run python scripts/study.py prompts --method opro --candidates 2 --limit 4 --max-calls 140
 uv run python scripts/study.py labels --targets decision --modes bare short long positive negative contrast ensemble dynamic
@@ -20,13 +30,13 @@ uv run python scripts/study.py features --features caafe --candidates 3 --max-ca
 The OpenAI SDK defaults to http://127.0.0.1:11434/v1. Configure each service
 with LLM_BASE_URL, OPTIMIZER_BASE_URL, DECISION_BASE_URL or EMBEDDING_BASE_URL
 and the matching *_API_KEY in the environment. Non-default endpoints require
-explicit --allow-remote on the CLI. Never put secrets into TOML. The decision
+explicit --allow-remote on the CLI. Never put secrets into configuration files. The decision
 service must support SystemOne choice questions. Tev is a local proxy for Jev.
 The optimizer needs structured JSON support. Qwen3 chat uses schema-constrained
 output. Check your gateway before using private data.
 
 The global max_calls cap covers optimization, embeddings and evaluation.
-Set per-million rates in [prices]. Unknown token counts or prices leave costs
+Set per-million rates in PRICES. Unknown token counts or prices leave costs
 null. A cap violation stops execution and preserves completed arms. Inspect
 reports/studies/<run>/config.json, usage.json, summary.json, individual
 report.json, predictions.jsonl and trace.json. Local outputs can contain raw
